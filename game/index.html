@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curling Clash — a tiny game of ice, angles and nerve</title>
+<meta name="description" content="A complete, offline curling game: aim, curl, sweep, take out, and out-score the AI or a friend.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main id="app">
+  <header>
+    <div class="brand">
+      <div class="stone" aria-hidden="true"></div>
+      <h1>CURLING CLASH<small>ICE · ANGLES · NERVE</small></h1>
+    </div>
+    <div class="team red" id="teamRed">
+      <span class="dot"></span>
+      <span><span class="name">RED</span><span class="who" id="whoRed">You</span></span>
+      <span class="pips" id="pipsRed" aria-label="Red stones remaining"></span>
+      <span class="score" id="scoreRed">0</span>
+    </div>
+    <div id="endPill">END 1 / 4<small id="hammerNote">RED HAS HAMMER</small></div>
+    <div class="team yellow" id="teamYellow">
+      <span class="dot"></span>
+      <span><span class="name">YELLOW</span><span class="who" id="whoYellow">AI</span></span>
+      <span class="pips" id="pipsYellow" aria-label="Yellow stones remaining"></span>
+      <span class="score" id="scoreYellow">0</span>
+    </div>
+    <button class="iconBtn" id="soundBtn" title="Sound on/off (M)" aria-label="Toggle sound">♪</button>
+    <button class="iconBtn" id="helpBtn" title="How to play" aria-label="How to play">?</button>
+    <button class="iconBtn" id="restartBtn" title="Restart match (R)" aria-label="Restart match">↻</button>
+  </header>
+
+  <section id="stage">
+    <canvas id="game" width="1280" height="620" aria-label="Curling sheet"></canvas>
+    <div id="toast" role="status"></div>
+
+    <!-- main menu -->
+    <div class="overlay" id="menu">
+      <div class="card">
+        <div class="kicker">THE ROARING GAME, IN YOUR BROWSER</div>
+        <h2>Slide it.<br>Curl it. <span class="accent">Steal the end.</span></h2>
+        <p>Four stones each, every end. Closest stone to the button scores — knock theirs out,
+           guard yours, and sweep like your life depends on it. Fully offline, no downloads.</p>
+        <div class="btnRow">
+          <button class="primary" id="playAiBtn">▶&nbsp; Play vs AI</button>
+          <button class="ghost" id="play2pBtn">2 Players · same screen</button>
+        </div>
+        <div class="seg" id="endsSeg"><span>ENDS</span>
+          <button data-ends="2">2 · quick</button><button data-ends="4" class="on">4 · classic</button><button data-ends="6">6 · marathon</button>
+        </div>
+        <div class="seg" id="diffSeg"><span>AI LEVEL</span>
+          <button data-diff="rookie">Rookie</button><button data-diff="club" class="on">Club</button><button data-diff="skip">Skip ★</button>
+        </div>
+        <div class="howRow">
+          <div class="how"><b><span class="n">1</span>AIM</b><span>Move the mouse (or ← →) to pick a line. The dotted path shows where the stone wants to go.</span></div>
+          <div class="how"><b><span class="n">2</span>WEIGHT &amp; CURL</b><span>Power sets distance, curl bends the stone late. ↑ ↓ and Q / E work too.</span></div>
+          <div class="how"><b><span class="n">3</span>THROW &amp; SWEEP</b><span>Click the ice or press Space. Then hold Space to sweep — less friction, straighter line.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- end-of-end banner -->
+    <div class="overlay centre hidden" id="endBanner">
+      <div class="modal">
+        <div class="kicker" id="endKicker">END 1 COMPLETE</div>
+        <h2 id="endTitle">Red scores 2</h2>
+        <p id="endDetail"></p>
+        <div class="btnRow"><button class="primary" id="nextEndBtn">Next end →</button></div>
+      </div>
+    </div>
+
+    <!-- game over -->
+    <div class="overlay centre hidden" id="gameOver">
+      <div class="modal">
+        <div class="kicker">FINAL RESULT</div>
+        <h2 id="winnerTitle">🏆 Red wins!</h2>
+        <p id="winnerDetail"></p>
+        <table id="scoreTable" aria-label="Score by end"></table>
+        <div class="btnRow">
+          <button class="primary" id="rematchBtn">↻&nbsp; Rematch</button>
+          <button class="ghost" id="menuBtn">Main menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- help -->
+    <div class="overlay centre hidden" id="help">
+      <div class="modal">
+        <div class="kicker">HOW TO PLAY</div>
+        <h2 style="font-size:30px">Chess on ice, in 30 seconds</h2>
+        <ul class="left">
+          <li><b>Goal:</b> after both teams throw 4 stones, the team with the stone closest to the centre button scores 1 point for each of its stones closer than the opponent's best.</li>
+          <li><b>Aim:</b> mouse / touch-drag / <kbd>←</kbd><kbd>→</kbd>. <b>Power:</b> slider / <kbd>↑</kbd><kbd>↓</kbd> (about 46% is draw weight to the button). <b>Curl:</b> slider / <kbd>Q</kbd><kbd>E</kbd>.</li>
+          <li><b>Throw:</b> click the ice, tap THROW, or <kbd>Space</kbd>. <b>Sweep:</b> hold <kbd>Space</kbd>, hold the ice, or hold SWEEP — the stone travels farther and curls less.</li>
+          <li><b>Hog line:</b> a stone that stops before the hog line without touching another stone is removed. Stones past the back line or off the side are out.</li>
+          <li><b>Hammer:</b> the team that loses an end throws last in the next one. A blank end keeps the hammer. Tied after the last end? Extra end decides it.</li>
+          <li><b>Takeouts:</b> hit them hard (70%+ power) and square. <b>Guards:</b> stop one just in front of the house to protect your shot stone.</li>
+        </ul>
+        <div class="btnRow"><button class="primary" id="closeHelpBtn">Got it — back to the ice</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="controls" aria-label="Throw controls">
+    <div class="ctl">
+      <label>AIM <output id="aimOut">-1.1°</output></label>
+      <input type="range" id="aim" min="-7" max="7" step="0.1" value="-1.1" aria-label="Aim angle">
+    </div>
+    <div class="ctl">
+      <label>POWER · WEIGHT <output id="powerOut">46% · draw</output></label>
+      <input type="range" id="power" min="18" max="100" step="0.5" value="46" aria-label="Throw power">
+    </div>
+    <div class="ctl">
+      <label>CURL <output id="curlOut">+30 · bends ↓</output></label>
+      <input type="range" id="curl" min="-100" max="100" step="2" value="30" aria-label="Curl amount">
+    </div>
+    <button id="throwBtn">THROW ▸</button>
+    <button id="sweepBtn">🧹 HOLD TO SWEEP</button>
+  </section>
+  <p id="hint">Pick a mode above to start. <b>Tip:</b> the dotted line is the stone's planned path — collisions will happily ruin the plan.</p>
+  <footer>CURLING CLASH · OFFLINE HTML · WORKS OFFLINE · KEYBOARD, MOUSE &amp; TOUCH</footer>
+</main>
+
+<script src="src/config.js"></script>
+<script src="src/state.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/physics.js"></script>
+<script src="src/rules-ai.js"></script>
+<script src="src/match.js"></script>
+<script src="src/render.js"></script>
+<script src="src/hud-input.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
